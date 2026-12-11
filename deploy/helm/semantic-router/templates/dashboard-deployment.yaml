@@ -118,17 +118,17 @@ spec:
         - name: VLLM_SR_RECIPE_STORE_DIR
           value: "/app/data/recipe-store"
         {{- end }}
-        {{- if .Values.dependencies.observability.prometheus.enabled }}
+        {{- with .Subcharts.prometheus }}
         - name: TARGET_PROMETHEUS_URL
-          value: "http://{{ .Release.Name }}-prometheus-server:80"
+          value: "http://{{ include "semantic-router.prometheus.host" (dict "chart" . "clientNamespace" (include "semantic-router.namespace" $)) }}:80"
         {{- end }}
-        {{- if .Values.dependencies.observability.grafana.enabled }}
+        {{- if .Subcharts.grafana }}
         - name: TARGET_GRAFANA_URL
-          value: "http://{{ .Release.Name }}-grafana:80"
+          value: "http://{{ include "semantic-router.grafana.host" . }}:80"
         {{- end }}
-        {{- if .Values.dependencies.observability.jaeger.enabled }}
+        {{- if .Subcharts.jaeger }}
         - name: TARGET_JAEGER_URL
-          value: "http://{{ .Release.Name }}-jaeger:16686"
+          value: "http://{{ include "semantic-router.jaeger.host" . }}:16686"
         {{- end }}
         {{- /* DASHBOARD_PORT follows dashboard.service.targetPort. Images before
         #7705 ignored a DASHBOARD_PORT set here, so dropping it keeps the port. */}}

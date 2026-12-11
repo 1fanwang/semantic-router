@@ -284,11 +284,30 @@ Resolve Response API Milvus address for dependency-based deployments.
 {{- printf "%s:%d" $host (int .Values.dependencies.responseApi.milvus.port) -}}
 {{- end }}
 
+{{/* The Dashboard and Grafana can query Prometheus from different namespaces. */}}
+{{- define "semantic-router.prometheus.host" -}}
+{{- $namespace := include "prometheus.namespace" .chart -}}
+{{- include "prometheus.server.fullname" .chart -}}
+{{- if ne $namespace .clientNamespace }}.{{ $namespace }}{{ end -}}
+{{- end }}
+
+{{- define "semantic-router.grafana.host" -}}
+{{- $namespace := include "grafana.namespace" .Subcharts.grafana -}}
+{{- include "grafana.fullname" .Subcharts.grafana -}}
+{{- if ne $namespace (include "semantic-router.namespace" .) }}.{{ $namespace }}{{ end -}}
+{{- end }}
+
+{{/* The Jaeger Service has no metadata.namespace; Helm uses the release namespace. */}}
+{{- define "semantic-router.jaeger.host" -}}
+{{- include "jaeger.fullname" .Subcharts.jaeger -}}
+{{- if ne .Release.Namespace (include "semantic-router.namespace" .) }}.{{ .Release.Namespace }}{{ end -}}
+{{- end }}
+
 {{/*
 Resolve Jaeger OTLP endpoint for dependency-based deployments.
 */}}
 {{- define "semantic-router.jaeger.otlpEndpoint" -}}
-{{- $serviceName := .Values.dependencies.observability.jaeger.serviceName | default (printf "%s-jaeger" .Release.Name) -}}
+{{- $serviceName := .Values.dependencies.observability.jaeger.serviceName | default (include "semantic-router.jaeger.host" .) -}}
 {{- printf "%s:%d" $serviceName (int .Values.dependencies.observability.jaeger.otlpGrpcPort) -}}
 {{- end }}
 
